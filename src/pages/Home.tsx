@@ -5,6 +5,7 @@ interface Props {
   songs: Song[]
   onOpen: (id: string) => void
   onNew: () => void
+  onSettings: () => void
 }
 
 function fmtDate(ts: number) {
@@ -16,13 +17,24 @@ function fmtDate(ts: number) {
     : `${d.getFullYear()}年${d.getMonth() + 1}月`
 }
 
-export default function Home({ songs, onOpen, onNew }: Props) {
+export default function Home({ songs, onOpen, onNew, onSettings }: Props) {
   const sorted = [...songs].sort((a, b) => b.updatedAt - a.updatedAt)
   return (
     <div className="min-h-dvh bg-[#F5F6F8] text-neutral-900">
       <div className="max-w-md mx-auto px-4 pt-10 pb-28">
-        <h1 className="text-3xl font-bold tracking-tight">全部歌词</h1>
-        <p className="text-sm text-neutral-400 mt-1">{songs.length} 首</p>
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">全部歌词</h1>
+            <p className="text-sm text-neutral-400 mt-1">{songs.length} 首</p>
+          </div>
+          <button
+            onClick={onSettings}
+            className="mt-1.5 text-neutral-300 text-xl active:text-neutral-500"
+            aria-label="AI 设置"
+          >
+            ⚙
+          </button>
+        </div>
 
         <div className="mt-4 flex items-center gap-2 bg-white rounded-xl px-3.5 py-2.5 shadow-sm">
           <span className="text-neutral-300 text-sm">🔍</span>

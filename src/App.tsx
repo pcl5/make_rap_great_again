@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Home from './pages/Home'
 import Editor from './pages/Editor'
+import Settings from './pages/Settings'
 import { loadSongs, saveSongs, newSong } from './store'
 import type { SyncStatus } from './store'
 import type { Song } from './types'
@@ -9,6 +10,7 @@ export default function App() {
   const [songs, setSongs] = useState<Song[] | null>(null)
   const [status, setStatus] = useState<SyncStatus>('loading')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const pollTimer = useRef<number | null>(null)
 
   // 启动加载
@@ -70,6 +72,15 @@ export default function App() {
     />
   )
 
+  if (settingsOpen) {
+    return (
+      <>
+        {syncDot}
+        <Settings onBack={() => setSettingsOpen(false)} />
+      </>
+    )
+  }
+
   if (open) {
     return (
       <>
@@ -77,6 +88,7 @@ export default function App() {
         <Editor
           song={open}
           onBack={() => setOpenId(null)}
+          onOpenSettings={() => setSettingsOpen(true)}
           onChange={(next) => setSongs((arr) => arr!.map((s) => (s.id === next.id ? next : s)))}
         />
       </>
@@ -89,6 +101,7 @@ export default function App() {
       <Home
         songs={songs}
         onOpen={setOpenId}
+        onSettings={() => setSettingsOpen(true)}
         onNew={() => {
           const s = newSong()
           setSongs((arr) => [s, ...arr!])

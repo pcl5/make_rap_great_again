@@ -3,6 +3,7 @@ import { uid, currentText } from '../types'
 import type { Song, Section, LyricLine, SectionType, Beat } from '../types'
 import BeatBar from '../components/BeatBar'
 import RhymeBar from '../components/RhymeBar'
+import AIPanel from '../components/AIPanel'
 
 const MOODS = ['chill', '愤怒', '叙事', '孤独', '自信', '丧', '炸']
 
@@ -10,6 +11,7 @@ interface Props {
   song: Song
   onChange: (s: Song) => void
   onBack: () => void
+  onOpenSettings: () => void
 }
 
 function fmtTime(ts: number) {
@@ -19,11 +21,12 @@ function fmtTime(ts: number) {
   ).padStart(2, '0')}`
 }
 
-export default function Editor({ song, onChange, onBack }: Props) {
+export default function Editor({ song, onChange, onBack, onOpenSettings }: Props) {
   const [moodOpen, setMoodOpen] = useState(false)
   const [addSecOpen, setAddSecOpen] = useState(false)
   const [expandedLine, setExpandedLine] = useState<string | null>(null)
   const [rhymeOpen, setRhymeOpen] = useState(false)
+  const [aiOpen, setAiOpen] = useState(false)
   const [focusLine, setFocusLine] = useState<string | null>(null)
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
@@ -105,6 +108,46 @@ export default function Editor({ song, onChange, onBack }: Props) {
     return null
   }
   const anchor = findLine(focusLine)
+
+  /* ---------- AI 补全：锚点 = 聚焦行，否则全文最后一个非空行 ---------- */
+  const anchorLoc = (() => {
+    if (anchor) {
+      const idx = anchor.sec.lines.findIndex((l) => l.id === anchor.ln.id)
+      return { secId: anchor.sec.id, idx, text: currentText(anchor.ln) }
+    }
+    for (let si = song.sections.length - 1; si >= 0; si--) {
+      const sec = song.sections[si]
+      for (let li = sec.lines.length - 1; li >= 0; li--) {
+        const t = currentText(sec.lines[li])
+        if (t.trim()) return { secId: sec.id, idx: li, text: t }
+      }
+    }
+    return null
+  })()
+
+  const songContext = song.sections
+    .map(
+      (sec) =>
+        `[${sec.type}]\n` +
+        sec.lines
+          .map(currentText)
+          .filter((t) => t.trim())
+          .join('\n'),
+    )
+    .join('\n\n')
+
+  const insertLineAfter = (text: string) =>
+    update((s) => {
+      const newline = { id: uid(), versions: [{ text, ts: Date.now() }], active: 0 }
+      if (anchorLoc) {
+        const sec = s.sections.find((x) => x.id === anchorLoc.secId)
+        if (sec) {
+          sec.lines.splice(anchorLoc.idx + 1, 0, newline)
+          return
+        }
+      }
+      s.sections[s.sections.length - 1]?.lines.push(newline)
+    })
 
   const sectionCounts = (idx: number) => {
     // Verse 1 / Verse 2 编号
@@ -339,6 +382,15 @@ export default function Editor({ song, onChange, onBack }: Props) {
 
       {/* 底部工具栏（华为备忘录式） */}
       <div className="sticky bottom-0 max-w-md mx-auto w-full">
+        {aiOpen && (
+          <AIPanel
+            anchorText={anchorLoc?.text ?? ''}
+            context={songContext}
+            onPick={(line) => insertLineAfter(line)}
+            onClose={() => setAiOpen(false)}
+            onOpenSettings={onOpenSettings}
+          />
+        )}
         {rhymeOpen && (
           <RhymeBar
             anchorText={anchor ? currentText(anchor.ln) : ''}
@@ -353,7 +405,10 @@ export default function Editor({ song, onChange, onBack }: Props) {
         )}
         <div className="bg-white border-t border-neutral-200 px-6 py-3 flex items-center justify-around text-neutral-500">
           <button
-            onClick={() => setRhymeOpen((v) => !v)}
+            onClick={() => {
+              setRhymeOpen((v) => !v)
+              setAiOpen(false)
+            }}
             className={`flex flex-col items-center gap-0.5 ${rhymeOpen ? 'text-[#3B5BFD]' : ''}`}
           >
             <span className="text-lg">Aa</span>
@@ -363,7 +418,13 @@ export default function Editor({ song, onChange, onBack }: Props) {
             <span className="text-lg">🎙</span>
             <span className="text-[10px]">试录</span>
           </button>
-          <button className="flex flex-col items-center gap-0.5 opacity-40 cursor-not-allowed">
+          <button
+            onClick={() => {
+              setAiOpen((v) => !v)
+              setRhymeOpen(false)
+            }}
+            className={`flex flex-col items-center gap-0.5 ${aiOpen ? 'text-[#3B5BFD]' : ''}`}
+          >
             <span className="text-lg">✦</span>
             <span className="text-[10px]">AI</span>
           </button>
