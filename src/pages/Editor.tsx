@@ -414,10 +414,6 @@ export default function Editor({ song, onChange, onBack, onOpenSettings }: Props
             <span className="text-lg">Aa</span>
             <span className="text-[10px]">押韵</span>
           </button>
-          <button className="flex flex-col items-center gap-0.5 opacity-40 cursor-not-allowed">
-            <span className="text-lg">🎙</span>
-            <span className="text-[10px]">试录</span>
-          </button>
           <button
             onClick={() => {
               setAiOpen((v) => !v)

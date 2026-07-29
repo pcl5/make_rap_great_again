@@ -1,5 +1,6 @@
 // 押韵引擎：AI 负责想，这里负责验
-// 单押/双押/三押 = 句尾 1/2/3 个字的韵母相同；声调可选严格一致
+// 单押/双押/三押/四押 = 句尾 1/2/3/4 个字的韵母相同
+// 严格 = 韵母完全相同；宽松(近韵) = 同一韵部即可（说唱实战惯例）
 import { pinyin } from 'pinyin-pro'
 
 const INITIALS = [
@@ -7,6 +8,26 @@ const INITIALS = [
   'b', 'p', 'm', 'f', 'd', 't', 'n', 'l',
   'g', 'k', 'h', 'j', 'q', 'x', 'r', 'z', 'c', 's', 'y', 'w',
 ]
+
+/** 说唱实战近韵表（参考十三辙 + 现代 rap 鼻音混押惯例） */
+const NEAR_GROUPS: string[][] = [
+  ['a', 'ia', 'ua'],
+  ['o', 'uo', 'e'],
+  ['ie', 'üe'],
+  ['i', 'ü'],
+  ['u'],
+  ['ai', 'uai'],
+  ['ei', 'ui'],
+  ['ao', 'iao'],
+  ['ou', 'iu'],
+  ['an', 'ian', 'uan', 'üan'],
+  ['en', 'in', 'un', 'ün', 'eng', 'ing', 'ong', 'iong'], // 鼻音大队：en/in/eng/ing 混押
+  ['ang', 'iang', 'uang'],
+]
+
+function nearGroup(final: string): string[] {
+  return NEAR_GROUPS.find((g) => g.includes(final)) ?? [final]
+}
 
 export interface Tail {
   char: string
@@ -30,17 +51,29 @@ export function tailOf(text: string, n = 1): Tail[] {
   return slice.map((c, i) => ({ char: c, ...splitPy(pys[i] || '') }))
 }
 
-/** 两组韵脚是否押上：韵母必须全等；strictTone 时声调也要全等 */
-export function rhymeMatch(a: Tail[], b: Tail[], strictTone = false): boolean {
+export type MatchLevel = 'strict' | 'near'
+
+/** 两组韵脚是否押上。level=strict 韵母全等；level=near 同韵部即可。tone=true 时声调也要全等 */
+export function rhymeMatch(
+  a: Tail[],
+  b: Tail[],
+  opts: { level?: MatchLevel; tone?: boolean } = {},
+): boolean {
+  const { level = 'strict', tone = false } = opts
   if (!a.length || a.length !== b.length) return false
-  return a.every(
-    (t, i) => t.final === b[i].final && t.final !== '' && (!strictTone || t.tone === b[i].tone),
-  )
+  return a.every((t, i) => {
+    if (!t.final || !b[i].final) return false
+    const finalOk =
+      level === 'strict'
+        ? t.final === b[i].final
+        : nearGroup(t.final).includes(b[i].final)
+    return finalOk && (!tone || t.tone === b[i].tone)
+  })
 }
 
-/** 韵脚展示用：间(ian1) */
-export function tailLabel(tails: Tail[]): string {
-  return tails.map((t) => `${t.char}(${t.final}${t.tone})`).join(' ')
+/** 与某韵脚同韵部的所有韵母（用于词库召回） */
+export function finalsOfLevel(final: string, level: MatchLevel): string[] {
+  return level === 'strict' ? [final] : nearGroup(final)
 }
 
 /** 韵母+声调简述，给 AI 提示和界面展示用 */
