@@ -3,8 +3,7 @@ import { uid, currentText } from '../types'
 import type { Song, Section, LyricLine, SectionType, Beat } from '../types'
 import BeatBar from '../components/BeatBar'
 import RhymeBar from '../components/RhymeBar'
-
-const MOODS = ['chill', '愤怒', '叙事', '孤独', '自信', '丧', '炸']
+import { allMoods, addMood, moodColor } from '../moods'
 
 interface Props {
   song: Song
@@ -22,6 +21,8 @@ function fmtTime(ts: number) {
 
 export default function Editor({ song, onChange, onBack, onOpenSettings }: Props) {
   const [moodOpen, setMoodOpen] = useState(false)
+  const [customMoodInput, setCustomMoodInput] = useState(false)
+  const [customMood, setCustomMood] = useState('')
   const [addSecOpen, setAddSecOpen] = useState(false)
   const [expandedLine, setExpandedLine] = useState<string | null>(null)
   const [rhymeOpen, setRhymeOpen] = useState(false)
@@ -183,7 +184,12 @@ export default function Editor({ song, onChange, onBack, onOpenSettings }: Props
             <span className="text-xs text-neutral-400">{fmtTime(song.updatedAt)}</span>
             <button
               onClick={() => setMoodOpen((v) => !v)}
-              className="text-xs px-2.5 py-1 rounded-full bg-white text-neutral-500 shadow-sm active:bg-neutral-100"
+              className="text-xs px-2.5 py-1 rounded-full shadow-sm active:opacity-80"
+              style={
+                song.mood && moodColor(song.mood)
+                  ? { backgroundColor: moodColor(song.mood)!.bg, color: moodColor(song.mood)!.fg }
+                  : { backgroundColor: '#fff', color: '#737373' }
+              }
             >
               {song.mood || '情绪'} ▾
             </button>
@@ -191,21 +197,52 @@ export default function Editor({ song, onChange, onBack, onOpenSettings }: Props
               <div className="fixed inset-0 z-10" onClick={() => setMoodOpen(false)} />
             )}
             {moodOpen && (
-              <div className="absolute top-8 left-16 z-20 bg-white rounded-xl shadow-lg p-2 flex flex-wrap gap-1.5 w-52">
-                {MOODS.map((m) => (
+              <div className="absolute top-8 left-16 z-20 bg-white rounded-xl shadow-lg p-2 flex flex-wrap gap-1.5 w-56">
+                {allMoods().map((m) => (
                   <button
-                    key={m}
+                    key={m.name}
                     onClick={() => {
-                      update((s) => void (s.mood = m))
+                      update((s) => void (s.mood = m.name))
                       setMoodOpen(false)
                     }}
                     className={`text-xs px-2.5 py-1 rounded-full ${
-                      song.mood === m ? 'bg-[#3B5BFD] text-white' : 'bg-neutral-100 text-neutral-600'
+                      song.mood === m.name ? 'ring-2 ring-[#3B5BFD] ring-offset-1' : ''
                     }`}
+                    style={{ backgroundColor: m.bg, color: m.fg }}
                   >
-                    {m}
+                    {m.name}
                   </button>
                 ))}
+                {/* 自定义情绪 */}
+                {customMoodInput ? (
+                  <span className="flex items-center gap-1">
+                    <input
+                      autoFocus
+                      value={customMood}
+                      onChange={(e) => setCustomMood(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const m = addMood(customMood)
+                          if (m) update((s) => void (s.mood = m.name))
+                          setCustomMood('')
+                          setCustomMoodInput(false)
+                          setMoodOpen(false)
+                        }
+                        if (e.key === 'Escape') setCustomMoodInput(false)
+                      }}
+                      placeholder="输入情绪"
+                      className="w-20 text-xs px-2 py-1 rounded-full bg-neutral-100 outline-none"
+                    />
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => setCustomMoodInput(true)}
+                    className="text-xs w-6 h-6 rounded-full bg-neutral-100 text-neutral-400"
+                    aria-label="自定义情绪"
+                  >
+                    +
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     update((s) => void (s.mood = ''))

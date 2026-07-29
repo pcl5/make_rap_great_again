@@ -23,7 +23,7 @@ function readDB() {
 }
 
 function readMemory() {
-  return readJSON(MEMORY_FILE, { profiles: [] })
+  return readJSON(MEMORY_FILE, { entries: [], profiles: [] })
 }
 
 function writeDB(data) {
@@ -163,8 +163,9 @@ const server = http.createServer(async (req, res) => {
     req.on('end', () => {
       try {
         const mem = JSON.parse(body)
-        if (!mem || !Array.isArray(mem.profiles)) throw new Error('bad shape')
-        writeMemory(mem)
+        if (!mem || (!Array.isArray(mem.entries) && !Array.isArray(mem.profiles)))
+          throw new Error('bad shape')
+        writeMemory({ entries: mem.entries ?? [], profiles: mem.profiles ?? [] })
         res.writeHead(200, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify({ ok: true }))
       } catch (e) {

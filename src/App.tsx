@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Home from './pages/Home'
 import Editor from './pages/Editor'
 import Settings from './pages/Settings'
+import Memory from './pages/Memory'
 import { loadSongs, saveSongs, newSong } from './store'
 import type { SyncStatus } from './store'
 import type { Song } from './types'
@@ -11,6 +12,7 @@ export default function App() {
   const [status, setStatus] = useState<SyncStatus>('loading')
   const [openId, setOpenId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
   const pollTimer = useRef<number | null>(null)
 
   // 启动加载
@@ -81,6 +83,15 @@ export default function App() {
     )
   }
 
+  if (memoryOpen) {
+    return (
+      <>
+        {syncDot}
+        <Memory songs={songs} onBack={() => setMemoryOpen(false)} />
+      </>
+    )
+  }
+
   if (open) {
     return (
       <>
@@ -102,6 +113,7 @@ export default function App() {
         songs={songs}
         onOpen={setOpenId}
         onSettings={() => setSettingsOpen(true)}
+        onMemory={() => setMemoryOpen(true)}
         onNew={() => {
           const s = newSong()
           setSongs((arr) => [s, ...arr!])

@@ -1,11 +1,13 @@
 import { currentText } from '../types'
 import type { Song } from '../types'
+import { moodColor } from '../moods'
 
 interface Props {
   songs: Song[]
   onOpen: (id: string) => void
   onNew: () => void
   onSettings: () => void
+  onMemory: () => void
 }
 
 function fmtDate(ts: number) {
@@ -17,7 +19,7 @@ function fmtDate(ts: number) {
     : `${d.getFullYear()}年${d.getMonth() + 1}月`
 }
 
-export default function Home({ songs, onOpen, onNew, onSettings }: Props) {
+export default function Home({ songs, onOpen, onNew, onSettings, onMemory }: Props) {
   const sorted = [...songs].sort((a, b) => b.updatedAt - a.updatedAt)
   return (
     <div className="min-h-dvh bg-[#F5F6F8] text-neutral-900">
@@ -27,13 +29,22 @@ export default function Home({ songs, onOpen, onNew, onSettings }: Props) {
             <h1 className="text-3xl font-bold tracking-tight">全部歌词</h1>
             <p className="text-sm text-neutral-400 mt-1">{songs.length} 首</p>
           </div>
-          <button
-            onClick={onSettings}
-            className="mt-1.5 text-neutral-300 text-xl active:text-neutral-500"
-            aria-label="AI 设置"
-          >
-            ⚙
-          </button>
+          <div className="flex items-center gap-4 mt-1.5">
+            <button
+              onClick={onMemory}
+              className="text-neutral-300 text-lg active:text-neutral-500"
+              aria-label="记忆库"
+            >
+              🧠
+            </button>
+            <button
+              onClick={onSettings}
+              className="text-neutral-300 text-xl active:text-neutral-500"
+              aria-label="AI 设置"
+            >
+              ⚙
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex items-center gap-2 bg-white rounded-xl px-3.5 py-2.5 shadow-sm">
@@ -60,7 +71,14 @@ export default function Home({ songs, onOpen, onNew, onSettings }: Props) {
                     {s.title || '未命名'}
                   </span>
                   {s.mood && (
-                    <span className="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-500">
+                    <span
+                      className="shrink-0 text-[11px] px-2 py-0.5 rounded-full"
+                      style={
+                        moodColor(s.mood)
+                          ? { backgroundColor: moodColor(s.mood)!.bg, color: moodColor(s.mood)!.fg }
+                          : { backgroundColor: '#f5f5f5', color: '#737373' }
+                      }
+                    >
                       {s.mood}
                     </span>
                   )}
