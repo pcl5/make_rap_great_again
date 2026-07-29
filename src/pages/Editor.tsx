@@ -3,7 +3,6 @@ import { uid, currentText } from '../types'
 import type { Song, Section, LyricLine, SectionType, Beat } from '../types'
 import BeatBar from '../components/BeatBar'
 import RhymeBar from '../components/RhymeBar'
-import AIPanel from '../components/AIPanel'
 
 const MOODS = ['chill', '愤怒', '叙事', '孤独', '自信', '丧', '炸']
 
@@ -26,7 +25,6 @@ export default function Editor({ song, onChange, onBack, onOpenSettings }: Props
   const [addSecOpen, setAddSecOpen] = useState(false)
   const [expandedLine, setExpandedLine] = useState<string | null>(null)
   const [rhymeOpen, setRhymeOpen] = useState(false)
-  const [aiOpen, setAiOpen] = useState(false)
   const [focusLine, setFocusLine] = useState<string | null>(null)
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
@@ -382,47 +380,28 @@ export default function Editor({ song, onChange, onBack, onOpenSettings }: Props
 
       {/* 底部工具栏（华为备忘录式） */}
       <div className="sticky bottom-0 max-w-md mx-auto w-full">
-        {aiOpen && (
-          <AIPanel
-            anchorText={anchorLoc?.text ?? ''}
-            context={songContext}
-            onPick={(line) => insertLineAfter(line)}
-            onClose={() => setAiOpen(false)}
-            onOpenSettings={onOpenSettings}
-          />
-        )}
         {rhymeOpen && (
           <RhymeBar
-            anchorText={anchor ? currentText(anchor.ln) : ''}
-            onPick={(w) => {
+            anchorText={anchorLoc?.text ?? ''}
+            context={songContext}
+            onPickWord={(w) => {
               if (anchor) {
                 const t = currentText(anchor.ln)
                 editLine(anchor.sec.id, anchor.ln.id, t ? `${t} ${w}` : w, true)
               }
             }}
+            onPickLine={(line) => insertLineAfter(line)}
             onClose={() => setRhymeOpen(false)}
+            onOpenSettings={onOpenSettings}
           />
         )}
         <div className="bg-white border-t border-neutral-200 px-6 py-3 flex items-center justify-around text-neutral-500">
           <button
-            onClick={() => {
-              setRhymeOpen((v) => !v)
-              setAiOpen(false)
-            }}
+            onClick={() => setRhymeOpen((v) => !v)}
             className={`flex flex-col items-center gap-0.5 ${rhymeOpen ? 'text-[#3B5BFD]' : ''}`}
           >
             <span className="text-lg">Aa</span>
-            <span className="text-[10px]">押韵</span>
-          </button>
-          <button
-            onClick={() => {
-              setAiOpen((v) => !v)
-              setRhymeOpen(false)
-            }}
-            className={`flex flex-col items-center gap-0.5 ${aiOpen ? 'text-[#3B5BFD]' : ''}`}
-          >
-            <span className="text-lg">✦</span>
-            <span className="text-[10px]">AI</span>
+            <span className="text-[10px]">押韵 · AI</span>
           </button>
         </div>
       </div>

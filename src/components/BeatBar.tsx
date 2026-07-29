@@ -89,6 +89,7 @@ export default function BeatBar({ beat, onAttach, onDetach }: Props) {
   const [dur, setDur] = useState(0)
   const [embedOpen, setEmbedOpen] = useState(true)
   const [biliErr, setBiliErr] = useState(false)
+  const biliRetried = useRef(false)
   const ytPlayer = useRef<any>(null)
   const ytHost = useRef<HTMLDivElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -158,8 +159,21 @@ export default function BeatBar({ beat, onAttach, onDetach }: Props) {
     setDur(0)
     setEmbedOpen(true)
     setBiliErr(false)
+    biliRetried.current = false
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat?.url])
+
+  // B站直链加载失败：先自动重试一次（常见于服务器重启/网络抖动），再失败才降级内嵌
+  const onBiliAudioError = () => {
+    if (beat?.source !== 'bilibili') return
+    if (!biliRetried.current) {
+      biliRetried.current = true
+      setBiliErr(true)
+      window.setTimeout(() => setBiliErr(false), 2500) // 2.5 秒后重建 audio 重试
+    } else {
+      setBiliErr(true) // 第二次失败：稳定降级为内嵌播放器
+    }
+  }
 
   /* ---------- 未关联：输入区 ---------- */
   if (!beat) {
@@ -263,7 +277,7 @@ export default function BeatBar({ beat, onAttach, onDetach }: Props) {
         a.pause()
         setPlaying(false)
       } else {
-        a.play().catch(() => beat.source === 'bilibili' && setBiliErr(true))
+        a.play().catch(onBiliAudioError)
         setPlaying(true)
       }
     }
@@ -302,12 +316,26 @@ export default function BeatBar({ beat, onAttach, onDetach }: Props) {
               )}
             </button>
           ) : (
-            <button
-              onClick={() => setEmbedOpen((v) => !v)}
-              className="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-500 active:bg-neutral-200"
-            >
-              {embedOpen ? '收起' : '播放器'}
-            </button>
+            <>
+              {beat.source === 'bilibili' && (
+                <button
+                  onClick={() => {
+                    biliRetried.current = false
+                    setBiliErr(false)
+                  }}
+                  className="shrink-0 text-[11px] px-2 py-1 rounded-full text-[#3B5BFD] bg-blue-50"
+                  title="直链加载失败已降级为内嵌播放器，点我重试直链"
+                >
+                  重试直链
+                </button>
+              )}
+              <button
+                onClick={() => setEmbedOpen((v) => !v)}
+                className="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-500 active:bg-neutral-200"
+              >
+                {embedOpen ? '收起' : '播放器'}
+              </button>
+            </>
           )}
 
           <button
@@ -363,7 +391,7 @@ export default function BeatBar({ beat, onAttach, onDetach }: Props) {
           onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
           onEnded={() => setPlaying(false)}
-          onError={() => beat.source === 'bilibili' && setBiliErr(true)}
+          onError={onBiliAudioError}
         />
       )}
     </div>
