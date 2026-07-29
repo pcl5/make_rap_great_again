@@ -57,7 +57,11 @@ export default function Memory({ songs, onBack }: Props) {
     <div className="min-h-dvh bg-[#F5F6F8] text-neutral-900">
       <div className="max-w-md mx-auto px-4 pt-4 pb-10">
         <div className="flex items-center">
-          <button onClick={onBack} className="text-2xl text-neutral-800 leading-none" aria-label="返回">
+          <button
+            onClick={onBack}
+            className="relative z-10 shrink-0 text-2xl text-neutral-800 leading-none pr-2"
+            aria-label="返回"
+          >
             ‹
           </button>
           <h1 className="flex-1 text-center text-lg font-semibold -ml-5">记忆库</h1>
